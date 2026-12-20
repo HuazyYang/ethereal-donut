@@ -110,7 +110,7 @@ private:
 static void ErrorCallback_GLFW(int error, const char *description)
 {
     fprintf(stderr, "GLFW error: %s\n", description);
-    exit(1);
+    // Let the caller inspect the GLFW result and propagate initialization failure.
 }
 
 static void WindowIconifyCallback_GLFW(GLFWwindow *window, int iconified)
