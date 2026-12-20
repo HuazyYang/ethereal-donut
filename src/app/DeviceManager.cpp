@@ -58,6 +58,7 @@ freely, subject to the following restrictions:
 #include <list>
 #include <thread>
 #include <sstream>
+#include <mutex>
 
 #if DONUT_WITH_STREAMLINE
 #include <StreamlineIntegration.h>
@@ -79,6 +80,11 @@ extern "C"
 #endif
 
 using namespace donut::app;
+
+namespace {
+std::mutex glfwLifetimeMutex;
+unsigned glfwUsers = 0;
+}
 
 // The joystick interface in glfw is not per-window like the keys, mouse, etc. The joystick callbacks
 // don't take a window arg. So glfw's model is a global joystick shared by all windows. Hence, the equivalent 
@@ -245,8 +251,14 @@ bool DeviceManager::CreateInstance(const InstanceParameters& params)
         }
 #endif
 
-        if (!glfwInit())
-            return false;
+        std::lock_guard<std::mutex> lock(glfwLifetimeMutex);
+        if (!m_GlfwInitialized)
+        {
+            if (glfwUsers == 0 && !glfwInit())
+                return false;
+            ++glfwUsers;
+            m_GlfwInitialized = true;
+        }
     }
 
 #if DONUT_WITH_AFTERMATH
@@ -1304,7 +1316,17 @@ void DeviceManager::Shutdown()
         m_Window = nullptr;
     }
 
-    glfwTerminate();
+    // A headless manager never owns GLFW. Other window managers must remain
+    // alive when one renderer shuts down, including partial initialization.
+    {
+        std::lock_guard<std::mutex> lock(glfwLifetimeMutex);
+        if (m_GlfwInitialized)
+        {
+            m_GlfwInitialized = false;
+            if (--glfwUsers == 0)
+                glfwTerminate();
+        }
+    }
 
     m_InstanceCreated = false;
 }

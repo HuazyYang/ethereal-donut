@@ -346,6 +346,7 @@ namespace donut::app
         float m_PrevDPIScaleFactorY = 0.f;
         bool m_RequestedVSync = false;
         bool m_InstanceCreated = false;
+        bool m_GlfwInitialized = false;
         int m_PrevWindowX = 0;
         int m_PrevWindowY = 0;
         int m_PrevWindowWidth = 0;
