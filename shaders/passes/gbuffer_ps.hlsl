@@ -80,7 +80,7 @@ void main(
     o_channel2.xyz = surface.shadingNormal;
     o_channel2.w = surface.roughness;
     o_channel3.xyz = surface.emissiveColor;
-    o_channel3.w = 0;
+    o_channel3.w = float(g_Material.padding1.x); // Small scope ordinal is exact in FP16.
 
 #if MOTION_VECTORS
     o_motion = GetMotionVector(i_position.xyz, i_vtx.prevPos, c_GBuffer.view, c_GBuffer.viewPrev);

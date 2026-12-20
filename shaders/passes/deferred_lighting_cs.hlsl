@@ -91,6 +91,7 @@ void main(int2 i_globalIdx : SV_DispatchThreadID)
     for (uint nLight = 0; nLight < g_Deferred.numLights; nLight++)
     {
         LightConstants light = g_Deferred.lights[nLight];
+        if (light.shadowChannel.y > 0 && light.shadowChannel.y != int(gbufferChannels[3].w)) continue;
 
         float shadow = 1;
 

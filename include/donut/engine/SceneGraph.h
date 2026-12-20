@@ -254,6 +254,7 @@ namespace donut::engine
     public:
         nvrhi::AutoPtr<IShadowMap> shadowMap;
         int shadowChannel = -1;
+        uint32_t projectLightScope = 0; // Zero means global light.
         dm::float3 color = dm::colors::white;
 
         [[nodiscard]] SceneContentFlags GetContentFlags() const override { return SceneContentFlags::Lights; }

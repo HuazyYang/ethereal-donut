@@ -158,7 +158,7 @@ namespace donut::engine
         constants.transmissionTextureIndex = GetBindlessTextureIndex(transmissionTexture);
         constants.opacityTextureIndex = GetBindlessTextureIndex(opacityTexture);
 
-        constants.padding1 = uint3(0, 0, 0);
+        constants.padding1 = uint3(projectLightScope, 0, 0);
     }
 
     bool Material::SetProperty(const std::string& name, const dm::float4& value)

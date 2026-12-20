@@ -98,6 +98,7 @@ void main(
     for(uint nLight = 0; nLight < g_ForwardLight.numLights; nLight++)
     {
         LightConstants light = g_ForwardLight.lights[nLight];
+        if (light.shadowChannel.y > 0 && uint(light.shadowChannel.y) != g_Material.padding1.x) continue;
 
         float2 shadow = 0;
         for (int cascade = 0; cascade < 4; cascade++)
