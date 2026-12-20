@@ -317,6 +317,8 @@ namespace donut::app
 
         // returns the size of the window in screen coordinates
         void GetWindowDimensions(int& width, int& height);
+        // Project rendering worker refreshes window dimensions before presentation.
+        void RefreshWindow() { UpdateWindowSize(); }
         // returns the screen coordinate to pixel coordinate scale factor
         void GetDPIScaleInfo(float& x, float& y) const
         {
