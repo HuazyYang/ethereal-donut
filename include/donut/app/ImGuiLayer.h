@@ -16,8 +16,9 @@ class ImGuiLayer : public IAppLayer {
     ImGuiLayer(DeviceManager *deviceManager);
     ~ImGuiLayer();
 
-    bool Init(engine::ShaderFactory *pShaderFactory);
+    bool Init(engine::ShaderFactory *pShaderFactory, nvrhi::Format targetFormat = nvrhi::Format::UNKNOWN, bool platformBackend = true);
     ImGuiContext *GetImContext();
+    nvrhi::BindingSetHandle CreateImageBinding(nvrhi::ITexture* texture);
 
    //  void WindowFocused(int focused) override;
     bool KeyboardUpdate(int key, int scancode, int action, int mods) override;
@@ -37,6 +38,8 @@ class ImGuiLayer : public IAppLayer {
     void DrawScreenCenteredText(const char *text);
     void EndFullScreenWindow();
 
+    nvrhi::SamplerHandle m_imageSampler;
+    bool m_platformBackend = false;
     ImGuiContext *m_imContext = nullptr;
     nvrhi::CommandListHandle m_commandList;
     engine::ShaderFactory* m_shaderFactory = nullptr;

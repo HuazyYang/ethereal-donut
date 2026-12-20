@@ -1,5 +1,19 @@
 #include <donut/app/ImGuiLayer.h>
 #include <backends/imgui_impl_glfw.h>
+#if DONUT_WITH_STATIC_SHADERS
+#if DONUT_WITH_DX11
+#include "compiled_shaders/imgui_vertex.dxbc.h"
+#include "compiled_shaders/imgui_pixel.dxbc.h"
+#endif
+#if DONUT_WITH_DX12
+#include "compiled_shaders/imgui_vertex.dxil.h"
+#include "compiled_shaders/imgui_pixel.dxil.h"
+#endif
+#if DONUT_WITH_VULKAN
+#include "compiled_shaders/imgui_vertex.spirv.h"
+#include "compiled_shaders/imgui_pixel.spirv.h"
+#endif
+#endif
 
 namespace donut::app {
 
@@ -88,11 +102,11 @@ bool ImGui_ImplNVRHI_CreateDeviceObjects() {
 
     // Create PSO
     {
-        auto vs = bd->InitInfo.ShaderFactory->CreateShader(
-            "donut/imgui_vertex.hlsl", "main", {}, nvrhi::ShaderType::Vertex);
+        auto vs = bd->InitInfo.ShaderFactory->CreateAutoShader(
+            "donut/imgui_vertex.hlsl", "main", DONUT_MAKE_PLATFORM_SHADER(g_imgui_vertex), nullptr, nvrhi::ShaderType::Vertex);
 
-        auto ps = bd->InitInfo.ShaderFactory->CreateShader(
-            "donut/imgui_pixel", "main", {}, nvrhi::ShaderType::Pixel);
+        auto ps = bd->InitInfo.ShaderFactory->CreateAutoShader(
+            "donut/imgui_pixel.hlsl", "main", DONUT_MAKE_PLATFORM_SHADER(g_imgui_pixel), nullptr, nvrhi::ShaderType::Pixel);
 
         if (!vs || !ps) return false;
 
@@ -487,14 +501,17 @@ ImGuiLayer::ImGuiLayer(DeviceManager *deviceManager): IAppLayer(deviceManager) {
 }
 
 ImGuiLayer::~ImGuiLayer() {
-    ImGui_ImplNVRHI_Shutdown();
-    ImGui_ImplGlfw_Shutdown();
+    if (!m_imContext) return;
+    ImGui::SetCurrentContext(m_imContext);
+    if (ImGui::GetIO().BackendRendererUserData) ImGui_ImplNVRHI_Shutdown();
+    if (m_platformBackend) ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext(m_imContext);
 }
 
-bool ImGuiLayer::Init(engine::ShaderFactory *pShaderFactory) {
+bool ImGuiLayer::Init(engine::ShaderFactory *pShaderFactory, nvrhi::Format targetFormat, bool platformBackend) {
 
     m_imContext = ImGui::CreateContext();
+    ImGui::SetCurrentContext(m_imContext);
 
     GetDevice()->createCommandList(nvrhi::CommandListParameters(), &m_commandList);
 
@@ -505,11 +522,12 @@ bool ImGuiLayer::Init(engine::ShaderFactory *pShaderFactory) {
     initInfo.CommandList = m_commandList;
     initInfo.NumFramesInFlight = GetDeviceManager()->GetBackBufferCount();
     initInfo.ShaderFactory = m_shaderFactory;
-    initInfo.RTVFormat =
+    initInfo.RTVFormat = targetFormat != nvrhi::Format::UNKNOWN ? targetFormat :
         GetDeviceManager()->GetFramebuffer(0)->getFramebufferInfo().colorFormats[0];
 
     ImGui_ImplNVRHI_Init(&initInfo);
-    ImGui_ImplGlfw_InitForOther(GetDeviceManager()->GetWindow(), false);
+    m_platformBackend = platformBackend && GetDeviceManager()->GetWindow();
+    if (m_platformBackend) ImGui_ImplGlfw_InitForOther(GetDeviceManager()->GetWindow(), false);
 
     return true;
 }
@@ -557,10 +575,29 @@ bool ImGuiLayer::MouseButtonUpdate(int button, int action, int mods) {
 }
 
 void ImGuiLayer::Animate(float elapsedTimeSeconds) {
+    ImGui::SetCurrentContext(m_imContext);
+    ImGui::GetIO().DeltaTime = elapsedTimeSeconds > 0.f ? elapsedTimeSeconds : 1.f / 60.f;
     ImGui_ImplNVRHI_NewFrame();
-    ImGui_ImplGlfw_NewFrame();
+    if (m_platformBackend) ImGui_ImplGlfw_NewFrame();
 
     ImGui::NewFrame();
+}
+
+nvrhi::BindingSetHandle ImGuiLayer::CreateImageBinding(nvrhi::ITexture* texture) {
+    ImGui::SetCurrentContext(m_imContext);
+    ImGui_ImplNVRHI_NewFrame();
+    auto* backend=ImGui_ImplNVRHI_GetBackendData();
+    if(!m_imageSampler) {
+        GetDevice()->createSampler(nvrhi::SamplerDesc().setAllAddressModes(nvrhi::SamplerAddressMode::Clamp).setAllFilters(true),&m_imageSampler);
+        if(!m_imageSampler) return nullptr;
+    }
+    nvrhi::BindingSetDesc desc;
+    desc.bindings={nvrhi::BindingSetItem::PushConstants(0,sizeof(VERTEX_CONSTANT_BUFFER_NVRHI)),
+        nvrhi::BindingSetItem::Texture_SRV(0,texture),
+        nvrhi::BindingSetItem::Sampler(0,m_imageSampler)};
+    nvrhi::BindingSetHandle binding;
+    GetDevice()->createBindingSet(desc,backend->BindingLayout,&binding);
+    return binding;
 }
 
 void ImGuiLayer::Render(nvrhi::IFramebuffer *framebuffer) {
