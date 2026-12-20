@@ -89,6 +89,7 @@ namespace donut::log
                     fprintf(stderr, "%s\n", buf);
                 else
                     fprintf(stdout, "%s\n", buf);
+                fflush(severity == Severity::Error || severity == Severity::Fatal ? stderr : stdout);
             }
         }
 
@@ -107,7 +108,7 @@ namespace donut::log
     }
 
     static Callback g_Callback = &DefaultCallback;
-    static Severity g_MinSeverity = Severity::Info;
+    static thread_local Severity g_MinSeverity = Severity::Info;
 
     void SetMinSeverity(Severity severity)
     {
