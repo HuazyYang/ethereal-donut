@@ -48,6 +48,9 @@ freely, subject to the following restrictions:
 */
 
 #include <donut/app/DeviceManager.h>
+#if defined(__linux__)
+#include "glfw_native.h" // Motrix Linux window integration.
+#endif
 #include <donut/core/math/math.h>
 #include <donut/core/log.h>
 #include <nvrhi/utils.h>
@@ -904,6 +907,8 @@ nvrhi::SwapChainDesc DeviceManager::GetSwapChainDesc() const
     nvrhi::SwapChainDesc desc;
 #ifdef _WIN32
     desc.window = glfwGetWin32Window(m_Window);
+#elif defined(__linux__)
+    motrix_glfw_native_window(m_Window, desc.window, desc.display);
 #endif
     // 0: the size of the window's client area, which is what the device parameters hold after window creation.
     desc.width = 0;

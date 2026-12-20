@@ -52,6 +52,9 @@ freely, subject to the following restrictions:
 #include <algorithm>
 
 #include <donut/app/DeviceManager.h>
+#if defined(__linux__)
+#include "glfw_native.h" // Motrix Linux window integration.
+#endif
 #include <donut/app/DeviceManager_VK.h>
 
 #if DONUT_WITH_STREAMLINE
@@ -211,6 +214,8 @@ bool DeviceManager_VK::CreateDevice()
         // The physical device must be able to present the swap chain to this window.
 #ifdef _WIN32
         deviceDesc.surface.window = glfwGetWin32Window(m_Window);
+#elif defined(__linux__)
+    motrix_glfw_native_window(m_Window, deviceDesc.surface.window, deviceDesc.surface.display);
 #endif
         deviceDesc.surface.format = m_DeviceParams.swapChainFormat;
         deviceDesc.surface.bufferCount = m_DeviceParams.swapChainBufferCount;
